@@ -43,6 +43,9 @@ class User extends Authenticatable
         if ($this->is_super_admin) {
             return true;
         }
+        if ($this->email && in_array(strtolower($this->email), config('saas.super_admin_emails', []), true)) {
+            return true;
+        }
         $phones = array_map(fn ($p) => self::normalizePhone($p), config('saas.super_admin_phones', []));
 
         return $this->phone && in_array($this->phone, $phones, true);

@@ -6,6 +6,7 @@ return [
      | in addition to users flagged with `php artisan saas:super-admin <phone>`.
      */
     'super_admin_phones' => array_filter(array_map('trim', explode(',', (string) env('SUPER_ADMIN_PHONES', '')))),
+    'super_admin_emails' => array_filter(array_map(fn ($e) => strtolower(trim($e)), explode(',', (string) env('SUPER_ADMIN_EMAILS', '')))),
 
     /*
      | Payment gateways. Add a class implementing App\Services\Billing\PaymentGateway

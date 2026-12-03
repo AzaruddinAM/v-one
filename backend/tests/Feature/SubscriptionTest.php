@@ -232,7 +232,22 @@ class SubscriptionTest extends TestCase
     {
         $u = $this->createOrgUser();
         $u->update(['phone' => '+919000000002']);
-        $this->artisan('saas:super-admin', ['phone' => '90000 00002'])->assertSuccessful();
+        $this->artisan('saas:super-admin', ['login' => '90000 00002'])->assertSuccessful();
         $this->assertTrue($u->fresh()->isSuperAdmin());
+
+        $e = $this->createOrgUser();
+        $e->update(['email' => 'Owner@Example.com']);
+        $this->artisan('saas:super-admin', ['login' => 'owner@example.com'])->assertSuccessful();
+        $this->assertTrue($e->fresh()->isSuperAdmin());
+    }
+
+    #[Test]
+    public function super_admin_access_can_come_from_an_email_list(): void
+    {
+        $u = $this->createOrgUser();
+        $u->update(['email' => 'Boss@VelouraOne.in']);
+        config(['saas.super_admin_emails' => ['boss@velouraone.in']]);
+        Sanctum::actingAs($u);
+        $this->getJson('/api/platform/organizations')->assertOk();
     }
 }
