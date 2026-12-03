@@ -6,6 +6,7 @@ import { AuthStore } from '../core/auth/auth.store';
 import { LookupsStore } from '../core/state/lookups.store';
 import { ChatWidget } from '../features/ai/chat-widget';
 import { Icon } from '../shared/icon';
+import { SubscriptionBanner } from './subscription-banner';
 
 interface NavItem {
   label: string;
@@ -19,7 +20,7 @@ interface NavGroup {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ChatWidget],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ChatWidget, SubscriptionBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './shell.scss',
   template: `
@@ -42,6 +43,9 @@ interface NavGroup {
         }
       </nav>
       <div class="sidebar__footer">
+        @if (auth.isSuperAdmin()) {
+          <a routerLink="/admin" routerLinkActive="is-active" class="nav-link"><app-icon name="host" /><span>Super admin</span></a>
+        }
         <a routerLink="/settings" routerLinkActive="is-active" class="nav-link"><app-icon name="settings" /><span>Settings</span></a>
       </div>
     </aside>
@@ -80,6 +84,7 @@ interface NavGroup {
         </div>
       </header>
       <main class="main">
+        <app-subscription-banner />
         <router-outlet />
       </main>
     </div>

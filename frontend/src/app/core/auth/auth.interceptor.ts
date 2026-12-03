@@ -22,6 +22,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (err instanceof HttpErrorResponse && err.status === 401 && !req.url.includes('/auth/login')) {
         auth.sessionExpired();
       }
+      // Subscription ran out while the app was open: reload the organization so the renew banner shows.
+      if (err instanceof HttpErrorResponse && err.status === 402 && !auth.subscription()?.locked) {
+        auth.refresh();
+      }
       return throwError(() => err);
     }),
   );

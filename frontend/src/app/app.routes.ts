@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard, superAdminGuard } from './core/auth/auth.guards';
 import { DocumentType } from './core/api/models';
 
 const docRoutes = (path: string, type: DocumentType): Routes => [
@@ -86,8 +86,10 @@ export const routes: Routes = [
           { path: 'email', loadComponent: () => import('./features/settings/email-settings').then((m) => m.EmailSettings) },
           { path: 'pdf', loadComponent: () => import('./features/settings/pdf-settings').then((m) => m.PdfSettings) },
           { path: 'users', canActivate: [adminGuard], loadComponent: () => import('./features/settings/user-settings').then((m) => m.UserSettings) },
+          { path: 'subscription', title: 'Subscription · v-one', loadComponent: () => import('./features/settings/subscription-settings').then((m) => m.SubscriptionSettings) },
         ],
       },
+      { path: 'admin', title: 'Super admin · v-one', canActivate: [superAdminGuard], loadComponent: () => import('./features/admin/platform-admin').then((m) => m.PlatformAdmin) },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

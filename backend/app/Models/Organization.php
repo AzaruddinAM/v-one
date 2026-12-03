@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Services\Billing\Subscriptions;
 
 class Organization extends Model
 {
@@ -85,10 +88,29 @@ class Organization extends Model
             'lock_date' => 'date:Y-m-d',
             // SMTP details incl. password: encrypted with APP_KEY, never serialized (see OrgMailer::publicSettings).
             'mail_settings' => 'encrypted:array',
+            'subscription_ends_at' => 'datetime',
         ];
     }
 
-    protected $hidden = ['mail_settings'];
+    protected $hidden = ['mail_settings', 'subscription_note'];
+
+    /** Subscription summary for the app (status, end date, read-only lock…), see Subscriptions::state. */
+    protected $appends = ['subscription'];
+
+    protected function subscription(): Attribute
+    {
+        return Attribute::get(fn () => app(Subscriptions::class)->state($this));
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
 
     public function users(): HasMany
     {

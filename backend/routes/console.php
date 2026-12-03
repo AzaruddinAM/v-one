@@ -13,7 +13,7 @@ Artisan::command('billing:daily', function (App\Services\RecurringService $servi
     $created = 0;
     App\Models\Organization::query()->each(function (App\Models\Organization $org) use ($service, &$created) {
         $user = $org->users()->where('is_active', true)->orderByRaw("role = 'admin' desc")->first();
-        if (! $user) {
+        if (! $user || app(App\Services\Billing\Subscriptions::class)->isLocked($org)) {
             return;
         }
         Illuminate\Support\Facades\Auth::setUser($user);

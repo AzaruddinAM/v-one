@@ -31,6 +31,8 @@ export interface Organization {
   lock_date?: string | null;
   /** Feature switches, see core/preferences.ts. */
   preferences?: Partial<import('../preferences').Preferences> | null;
+  /** Plan, end date and read-only lock, see core/api/subscription.models.ts. */
+  subscription?: import('./subscription.models').SubscriptionState | null;
 }
 
 export type TaxRegime = 'gst' | 'vat' | 'none';
@@ -90,6 +92,8 @@ export interface User {
   is_active: boolean;
   last_login_at?: string | null;
   organization?: Organization;
+  /** Runs the v-one platform (Super admin screen). */
+  super_admin?: boolean;
 }
 
 export interface AuthResponse {

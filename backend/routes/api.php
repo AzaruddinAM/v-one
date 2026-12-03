@@ -13,11 +13,15 @@ use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PlatformController;
+use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\RecurringProfileController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RetainerController;
 use App\Http\Controllers\Api\TaxController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Middleware\EnsureSubscription;
+use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => ['status' => 'ok', 'app' => config('app.name')]);
@@ -27,11 +31,33 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
-Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
+// Payment gateway notifications (signed by the gateway, no login).
+Route::post('/webhooks/payments/{gateway}', [SubscriptionController::class, 'webhook'])->middleware('throttle:60,1');
+
+// EnsureSubscription makes an expired / suspended organization read only.
+Route::middleware(['auth:sanctum', 'active', 'throttle:api', EnsureSubscription::class])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::put('/auth/password', [AuthController::class, 'changePassword']);
+
+    Route::get('/subscription', [SubscriptionController::class, 'show']);
+    Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])->middleware(['role:admin', 'throttle:10,1']);
+    Route::post('/subscription/verify', [SubscriptionController::class, 'verify'])->middleware('role:admin');
+
+    // Super admin (whoever runs v-one): every client organization and its subscription.
+    Route::middleware(EnsureSuperAdmin::class)->prefix('platform')->controller(PlatformController::class)->group(function () {
+        Route::get('organizations', 'organizations');
+        Route::get('organizations/{id}', 'organization');
+        Route::post('organizations/{id}/extend', 'extend');
+        Route::post('organizations/{id}/status', 'status');
+        Route::get('plans', 'plans');
+        Route::post('plans', 'storePlan');
+        Route::put('plans/{plan}', 'updatePlan');
+        Route::delete('plans/{plan}', 'destroyPlan');
+        Route::get('settings', 'settings');
+        Route::put('settings', 'updateSettings');
+    });
 
     Route::get('/lookups', LookupController::class);
 

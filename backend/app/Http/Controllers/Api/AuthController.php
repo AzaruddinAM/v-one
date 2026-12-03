@@ -43,6 +43,7 @@ class AuthController extends Controller
         $user = DB::transaction(function () use ($data, $setup) {
             $org = Organization::create(['name' => $data['organization_name'], 'phone' => $data['phone'], 'email' => $data['email'] ?? null]);
             $setup->run($org);
+            app(\App\Services\Billing\Subscriptions::class)->startTrial($org);
 
             return User::create([
                 'organization_id' => $org->id, 'name' => $data['name'], 'phone' => $data['phone'],

@@ -30,8 +30,18 @@ class UserController extends Controller
             'role' => ['required', Rule::in(User::ROLES)],
             'password' => ['required', Password::min(8)->letters()->numbers()],
         ]);
+        $this->checkUserLimit();
 
         return response()->json(User::create($data + ['organization_id' => auth()->user()->organization_id]), 201);
+    }
+
+    /** The organization's plan may cap the number of active users. */
+    private function checkUserLimit(): void
+    {
+        $max = auth()->user()->organization?->plan?->max_users;
+        if ($max && $this->scoped()->where('is_active', true)->count() >= $max) {
+            abort(422, "Your plan allows $max active users. Deactivate a user or upgrade your plan to add more.");
+        }
     }
 
     public function update(Request $request, int $id)
@@ -51,6 +61,9 @@ class UserController extends Controller
         }
         if ($user->id === auth()->id()) {
             unset($data['role'], $data['is_active']); // can't demote/deactivate yourself
+        }
+        if (! $user->is_active && ! empty($data['is_active'])) {
+            $this->checkUserLimit();
         }
         $user->update($data);
 

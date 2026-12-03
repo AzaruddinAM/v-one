@@ -57,6 +57,8 @@ export const AuthStore = signalStore(
     organization: computed<Organization | null>(() => user()?.organization ?? null),
     role: computed(() => user()?.role ?? null),
     isAdmin: computed(() => user()?.role === 'admin'),
+    isSuperAdmin: computed(() => !!user()?.super_admin),
+    subscription: computed(() => user()?.organization?.subscription ?? null),
     canDelete: computed(() => user()?.role === 'admin' || user()?.role === 'accountant'),
     currency: computed(() => user()?.organization?.currency ?? 'INR'),
     initials: computed(() =>

@@ -24,7 +24,8 @@ class RecurringService
     public function runDailyForCurrentOrganization(): void
     {
         $orgId = auth()->user()?->organization_id;
-        if (! $orgId) {
+        // Read-only (expired / suspended) organizations don't get new recurring documents.
+        if (! $orgId || app(\App\Services\Billing\Subscriptions::class)->isLocked(auth()->user()->organization)) {
             return;
         }
         Cache::remember("daily-billing:$orgId:".today()->toDateString(), now()->endOfDay(), function () {

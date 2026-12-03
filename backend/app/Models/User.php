@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,7 +17,7 @@ class User extends Authenticatable
 
     protected $fillable = ['organization_id', 'name', 'phone', 'email', 'password', 'role', 'is_active', 'last_login_at'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'is_super_admin'];
 
     protected function casts(): array
     {
@@ -24,7 +25,27 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            'is_super_admin' => 'boolean',
         ];
+    }
+
+    /** Sent to the app so it can show the Super admin screen. */
+    protected $appends = ['super_admin'];
+
+    protected function superAdmin(): Attribute
+    {
+        return Attribute::get(fn () => $this->isSuperAdmin());
+    }
+
+    /** Runs the v-one platform: sees every organization and can extend subscriptions. */
+    public function isSuperAdmin(): bool
+    {
+        if ($this->is_super_admin) {
+            return true;
+        }
+        $phones = array_map(fn ($p) => self::normalizePhone($p), config('saas.super_admin_phones', []));
+
+        return $this->phone && in_array($this->phone, $phones, true);
     }
 
     public function organization(): BelongsTo

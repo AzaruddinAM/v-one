@@ -18,6 +18,7 @@ import { PageHeader } from '../../shared/page-header';
       <a routerLink="email" routerLinkActive="is-active">Email</a>
       <a routerLink="features" routerLinkActive="is-active">Features</a>
       @if (auth.isAdmin()) { <a routerLink="users" routerLinkActive="is-active">Users & roles</a> }
+      <a routerLink="subscription" routerLinkActive="is-active">Subscription</a>
       <a routerLink="profile" routerLinkActive="is-active">My profile</a>
     </nav>
     <router-outlet />
