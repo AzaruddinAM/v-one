@@ -17,7 +17,7 @@ class AuthTest extends TestCase
     public function a_business_can_register_with_phone_and_password(): void
     {
         $res = $this->postJson('/api/auth/register', [
-            'name' => 'Azar', 'organization_name' => 'Acme Pvt Ltd', 'phone' => '+91 98765 00001',
+            'name' => 'Azar', 'organization_name' => 'Acme Pvt Ltd', 'phone' => '+91 98765 00001', 'email' => 'Azar@Example.com',
             'password' => 'Secret123', 'password_confirmation' => 'Secret123',
         ]);
 

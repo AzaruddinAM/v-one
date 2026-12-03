@@ -53,7 +53,7 @@ export function passwordsMatch(group: AbstractControl): ValidationErrors | null 
           <app-field-error [control]="form.controls.phone" label="Mobile number" />
         </div>
         <div class="field">
-          <label for="email">Email <span class="muted">(optional)</span></label>
+          <label for="email">Email <span class="muted">(you sign in with it)</span></label>
           <input id="email" class="input" type="email" formControlName="email" autocomplete="email" />
           <app-field-error [control]="form.controls.email" label="Email" />
         </div>
@@ -90,7 +90,7 @@ export class Register {
       organization_name: ['', Validators.required],
       name: ['', Validators.required],
       phone: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
-      email: ['', Validators.email],
+      email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/)]],
       password_confirmation: ['', Validators.required],
     },

@@ -23,6 +23,13 @@ export interface LoginPayload {
   returnUrl?: string;
 }
 
+/** Sign in with the one-time code emailed by POST auth/email/code. */
+export interface EmailCodePayload {
+  email: string;
+  code: string;
+  returnUrl?: string;
+}
+
 export interface RegisterPayload {
   name: string;
   organization_name: string;
@@ -91,6 +98,23 @@ export const AuthStore = signalStore(
           ),
         ),
       ),
+      loginWithCode: rxMethod<EmailCodePayload>(
+        pipe(
+          tap(() => patchState(store, { loading: true, error: null })),
+          exhaustMap(({ returnUrl, ...body }) =>
+            api.post<AuthResponse>('auth/email/verify', body).pipe(
+              tapResponse({
+                next: (res) => onAuthenticated(res, returnUrl || '/dashboard'),
+                error: (err) => patchState(store, { loading: false, error: errorMessage(err, 'Sign in failed.') }),
+              }),
+            ),
+          ),
+        ),
+      ),
+      /** Show a message on the sign-in screen (e.g. from the "send code" step). */
+      setError(error: string | null): void {
+        patchState(store, { error });
+      },
       register: rxMethod<RegisterPayload>(
         pipe(
           tap(() => patchState(store, { loading: true, error: null })),

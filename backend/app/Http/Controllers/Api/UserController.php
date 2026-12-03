@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\EmailLogin;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -22,11 +23,15 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge(['phone' => User::normalizePhone($request->input('phone'))]);
+        $request->merge([
+            'phone' => User::normalizePhone($request->input('phone')),
+            'email' => EmailLogin::normalize($request->input('email')) ?: null,
+        ]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'regex:/^\+?[0-9]{10,15}$/', 'unique:users,phone'],
-            'email' => ['nullable', 'email'],
+            // Each email signs in one person, so it can't be shared between users.
+            'email' => ['nullable', 'email', 'max:150', 'unique:users,email'],
             'role' => ['required', Rule::in(User::ROLES)],
             'password' => ['required', Password::min(8)->letters()->numbers()],
         ]);
@@ -47,11 +52,14 @@ class UserController extends Controller
     public function update(Request $request, int $id)
     {
         $user = $this->scoped()->findOrFail($id);
-        $request->merge(['phone' => User::normalizePhone($request->input('phone', $user->phone))]);
+        $request->merge([
+            'phone' => User::normalizePhone($request->input('phone', $user->phone)),
+            'email' => EmailLogin::normalize($request->input('email', $user->email)) ?: null,
+        ]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'regex:/^\+?[0-9]{10,15}$/', Rule::unique('users', 'phone')->ignore($user->id)],
-            'email' => ['nullable', 'email'],
+            'email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', Rule::in(User::ROLES)],
             'is_active' => ['boolean'],
             'password' => ['nullable', Password::min(8)->letters()->numbers()],

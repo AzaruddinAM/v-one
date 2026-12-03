@@ -63,6 +63,44 @@ describe('Login', () => {
     await fixture.whenStable();
     expect(el.querySelector('.alert')?.textContent).toContain('Invalid phone number or password.');
   });
+
+  it('stays on mobile + password when the server cannot send email', async () => {
+    const { fixture, el } = await render();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/auth/login-options`).flush({ email_code: false });
+    await fixture.whenStable();
+    expect(el.querySelector('#email')).toBeNull();
+    expect(el.querySelector('#phone')).not.toBeNull();
+  });
+
+  it('signs in with a code sent to the email', async () => {
+    const { fixture, el } = await render();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(`${environment.apiUrl}/auth/login-options`).flush({ email_code: true });
+    await fixture.whenStable();
+
+    type(el, '#email', ' owner@shop.com ');
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const send = http.expectOne(`${environment.apiUrl}/auth/email/code`);
+    expect(send.request.body).toEqual({ email: 'owner@shop.com' });
+    send.flush({ message: 'A sign-in code is on its way.' });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('A sign-in code is on its way.');
+
+    type(el, '#code', '123456');
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    const verify = http.expectOne(`${environment.apiUrl}/auth/email/verify`);
+    expect(verify.request.body).toEqual({ email: 'owner@shop.com', code: '123456' });
+  });
+
+  it('can switch from email to mobile + password', async () => {
+    const { fixture, el } = await render();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiUrl}/auth/login-options`).flush({ email_code: true });
+    await fixture.whenStable();
+    el.querySelector<HTMLButtonElement>('#mode-phone')!.click();
+    await fixture.whenStable();
+    expect(el.querySelector('#phone')).not.toBeNull();
+    expect(el.querySelector('#email')).toBeNull();
+  });
 });
 
 describe('passwordsMatch validator', () => {

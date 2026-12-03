@@ -56,7 +56,7 @@ class SubscriptionTest extends TestCase
     {
         PlatformSetting::put(['trial_days' => 10]);
         $res = $this->postJson('/api/auth/register', [
-            'name' => 'A', 'organization_name' => 'New Co', 'phone' => '9876511111',
+            'name' => 'A', 'organization_name' => 'New Co', 'phone' => '9876511111', 'email' => 'new@example.com',
             'password' => 'Secret123', 'password_confirmation' => 'Secret123',
         ])->assertCreated();
         $res->assertJsonPath('user.organization.subscription.status', 'trial')

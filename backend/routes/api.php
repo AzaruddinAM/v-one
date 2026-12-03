@@ -29,6 +29,9 @@ Route::get('/health', fn () => ['status' => 'ok', 'app' => config('app.name')]);
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::get('/login-options', [AuthController::class, 'loginOptions']);
+    Route::post('/email/code', [AuthController::class, 'requestEmailCode'])->middleware('throttle:email-code');
+    Route::post('/email/verify', [AuthController::class, 'verifyEmailCode'])->middleware('throttle:email-verify');
 });
 
 // Payment gateway notifications (signed by the gateway, no login).
