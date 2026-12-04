@@ -16,6 +16,8 @@
 #   SSH_PORT     default 65002 (Hostinger)
 #   DEPLOY_PATH  site folder on the server (auto-detected: ~/domains/accounts.velouraone.in/public_html, …)
 #   PHP_BIN      PHP 8.3+ CLI on the server (auto-detected)
+#   ORIGIN_IP    the site's own server IP (hPanel → Plan details). Set it once Cloudflare proxies the domain,
+#                so the smoke test talks to the server directly and Cloudflare bot checks can't fail it.
 name: Deploy accounts
 
 on:
@@ -108,10 +110,15 @@ jobs:
 
       - name: Smoke test
         if: inputs.action != 'check'
+        env:
+          ORIGIN_IP: ${{ secrets.ORIGIN_IP }}
         run: |
           sleep 5
-          curl -fsS https://accounts.velouraone.in/backend/api/health; echo
-          curl -fsS -o /dev/null -w "app %{http_code}\n" https://accounts.velouraone.in/
-          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/json" https://accounts.velouraone.in/backend/api/auth/me)
+          # With ORIGIN_IP set, skip Cloudflare and test the server itself
+          R=()
+          if [ -n "$ORIGIN_IP" ]; then R=(--resolve "accounts.velouraone.in:443:$ORIGIN_IP"); echo "testing origin $ORIGIN_IP directly"; fi
+          curl -fsS "${R[@]}" https://accounts.velouraone.in/backend/api/health; echo
+          curl -fsS "${R[@]}" -o /dev/null -w "app %{http_code}\n" https://accounts.velouraone.in/
+          code=$(curl -s "${R[@]}" -o /dev/null -w "%{http_code}" -H "Accept: application/json" https://accounts.velouraone.in/backend/api/auth/me)
           echo "api/auth/me → $code (401 = API up, needs login)"
           [ "$code" = "401" ]
